@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Task Management Board</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+      :root {
+        --bg: #0f172a;
+        --panel: #111827;
+        --muted: #94a3b8;
+        --text: #e5e7eb;
+        --primary: #6366f1;
+        --primary-600: #5458ef;
+        --accent: #10b981;
+        --warn: #f59e0b;
+        --danger: #ef4444;
+        --card: #1f2937;
+        --chip: #0b1220;
+        --border: #293145;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+          "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji",
+          "Segoe UI Emoji";
+        background: linear-gradient(
+          180deg,
+          #0b1020 0%,
+          #0f172a 60%,
+          #0f172a 100%
+        );
+        color: var(--text);
+      }
+      header {
+        padding: 16px 20px;
+        border-bottom: 1px solid var(--border);
+        background: rgba(16, 24, 40, 0.6);
+        backdrop-filter: blur(8px);
+        position: sticky;
+        top: 0;
+        z-index: 10;
+      }
+      .topbar {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+      }
+      .brand {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+      }
+      .logo {
+        width: 36px;
+        height: 36px;
+        border-radius: 8px;
+        background: linear-gradient(135deg, var(--primary), #22c55e);
+        display: grid;
+        place-items: center;
+        font-weight: 700;
+        box-shadow: 0 6px 16px rgba(99, 102, 241, 0.35);
+      }
+      .brand h1 {
+        font-size: 18px;
+        margin: 0;
+      }
+      .filters {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+      .select,
+      .input,
+      .btn {
+        height: 38px;
+        border: 1px solid var(--border);
+        background: #0b1220;
+        color: var(--text);
+        border-radius: 8px;
+        padding: 0 12px;
+        font-size: 14px;
+      }
+      .btn {
+        background: var(--primary);
+        border-color: transparent;
+        cursor: pointer;
+        font-weight: 600;
+        transition: 0.15s ease;
+      }
+      .btn:hover {
+        background: var(--primary-600);
+      }
+      .btn.secondary {
+        background: #0b1220;
+        border: 1px solid var(--border);
+      }
+      .btn.danger {
+        background: var(--danger);
+      }
+      .board {
+        padding: 20px;
+        display: grid;
+        gap: 16px;
+        grid-template-columns: repeat(4, minmax(260px, 1fr));
+      }
+      @media (max-width: 1100px) {
+        .board {
+          grid-template-columns: repeat(2, minmax(260px, 1fr));
+        }
+      }
+      @media (max-width: 640px) {
+        .board {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .col {
+        background: linear-gradient(180deg, #0b1220, #121a2e);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        min-height: 300px;
+      }
+      .col-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 8px;
+      }
+      .col-title {
+        font-size: 14px;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+      }
+      .count {
+        background: #0b1220;
+        border: 1px solid var(--border);
+        color: var(--muted);
+        font-size: 12px;
+        padding: 2px 8px;
+        border-radius: 999px;
+      }
+      .dropzone {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 6px;
+        border-radius: 10px;
+        min-height: 160px;
+        transition: 0.15s ease;
+        outline: 2px dashed transparent;
+      }
+      .dropzone.over {
+        outline-color: var(--primary);
+        background: rgba(99, 102, 241, 0.08);
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        box-shadow: 0 10px 20px rgba(2, 6, 23, 0.35);
+        cursor: grab;
+      }
+      .card.dragging {
+        opacity: 0.6;
+      }
+      .title {
+        font-weight: 700;
+        font-size: 14px;
+      }
+      .meta {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      .chip {
+        font-size: 11px;
+        padding: 4px 8px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background: var(--chip);
+        color: var(--muted);
+      }
+      .chip.primary {
+        border-color: rgba(99, 102, 241, 0.4);
+        color: #c7c9ff;
+      }
+      .chip.accent {
+        border-color: rgba(16, 185, 129, 0.4);
+        color: #b7f5df;
+      }
+      .chip.warn {
+        border-color: rgba(245, 158, 11, 0.4);
+        color: #ffe1ad;
+      }
+      .footer {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .assignee {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .avatar {
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #22c55e, #06b6d4);
+        display: grid;
+        place-items: center;
+        font-size: 11px;
+        font-weight: 800;
+        color: #072616;
+        border: 1px solid #0a2d29;
+      }
+      .muted {
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .empty {
+        display: grid;
+        place-items: center;
+        color: var(--muted);
+        font-size: 13px;
+        border: 1px dashed var(--border);
+        border-radius: 10px;
+        padding: 12px;
+        background: rgba(2, 6, 23, 0.25);
+      }
+
+      /* Modal */
+      .modal-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(2, 6, 23, 0.6);
+        backdrop-filter: blur(4px);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        z-index: 20;
+      }
+      .modal {
+        width: min(680px, 94vw);
+        background: #0b1220;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 16px;
+      }
+      .modal header {
+        position: static;
+        backdrop-filter: none;
+        background: transparent;
+        padding: 0;
+        border: 0;
+        margin-bottom: 8px;
+      }
+      .grid {
+        display: grid;
+        gap: 10px;
+        grid-template-columns: 1fr 1fr;
+      }
+      .grid-1 {
+        display: grid;
+        gap: 10px;
+        grid-template-columns: 1fr;
+      }
+      textarea {
+        width: 100%;
+        min-height: 90px;
+        border: 1px solid var(--border);
+        background: #0b1220;
+        color: var(--text);
+        border-radius: 8px;
+        padding: 10px;
+        resize: vertical;
+      }
+      .row {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        justify-content: flex-end;
+        margin-top: 8px;
+      }
+      .link {
+        color: #93c5fd;
+        text-decoration: underline;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="topbar">
+        <div class="brand">
+          <div class="logo">TM</div>
+          <h1>Task Management Board</h1>
+        </div>
+        <div class="filters">
+          <select id="filterGroup" class="select">
+            <option value="">All Groups</option>
+          </select>
+          <select id="filterType" class="select">
+            <option value="">All Task Types</option>
+          </select>
+          <select id="filterUser" class="select">
+            <option value="">All Users</option>
+          </select>
+          <button id="clearFilters" class="btn secondary">Clear</button>
+          <button id="newTaskBtn" class="btn">+ New Task</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="board" id="board">
+      <section class="col" data-status="todo">
+        <div class="col-header">
+          <div class="col-title">To do</div>
+          <div class="count" data-count="todo">0</div>
+        </div>
+        <div class="dropzone" data-zone="todo"></div>
+      </section>
+
+      <section class="col" data-status="in_progress">
+        <div class="col-header">
+          <div class="col-title">In progress</div>
+          <div class="count" data-count="in_progress">0</div>
+        </div>
+        <div class="dropzone" data-zone="in_progress"></div>
+      </section>
+
+      <section class="col" data-status="in_review">
+        <div class="col-header">
+          <div class="col-title">In review</div>
+          <div class="count" data-count="in_review">0</div>
+        </div>
+        <div class="dropzone" data-zone="in_review"></div>
+      </section>
+
+      <section class="col" data-status="done">
+        <div class="col-header">
+          <div class="col-title">Done</div>
+          <div class="count" data-count="done">0</div>
+        </div>
+        <div class="dropzone" data-zone="done"></div>
+      </section>
+    </main>
+
+    <!-- Modal -->
+    <div class="modal-backdrop" id="modal">
+      <div class="modal">
+        <header>
+          <div
+            class="topbar"
+            style="padding: 0; justify-content: space-between"
+          >
+            <h2 style="margin: 0">Create task</h2>
+            <span id="closeModal" class="link">Close</span>
+          </div>
+        </header>
+        <div class="grid">
+          <input
+            id="taskTitle"
+            class="input"
+            placeholder="Task title (e.g., Implement login API)"
+          />
+          <select id="taskStatus" class="select">
+            <option value="todo">To do</option>
+            <option value="in_progress">In progress</option>
+            <option value="in_review">In review</option>
+            <option value="done">Done</option>
+          </select>
+          <select id="taskGroup" class="select">
+            <option value="">Select group type</option>
+          </select>
+          <select id="taskType" class="select">
+            <option value="">Select task type</option>
+          </select>
+          <select id="taskUser" class="select">
+            <option value="">Assign user</option>
+          </select>
+          <input
+            id="taskTag"
+            class="input"
+            placeholder="Optional tag (e.g., MB-12)"
+          />
+        </div>
+        <div class="grid-1" style="margin-top: 10px">
+          <textarea
+            id="taskDesc"
+            placeholder="Description (optional)"
+          ></textarea>
+        </div>
+        <div class="row">
+          <button id="deleteTask" class="btn danger" style="display: none">
+            Delete
+          </button>
+          <button id="saveTask" class="btn">Save task</button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ---- Mock master data (could be fetched from API) ----
+      const GROUP_TYPES = [
+        { id: "GRP-ENG", name: "Engineering" },
+        { id: "GRP-PM", name: "Product" },
+        { id: "GRP-DES", name: "Design" },
+        { id: "GRP-CLEAN", name: "Cleaning" },
+        { id: "GRP-COOK", name: "Cooking" },
+      ];
+
+      const TASK_TYPES = [
+        { id: "TT-FEAT", name: "Feature" },
+        { id: "TT-BUG", name: "Bug" },
+        { id: "TT-DOC", name: "Documentation" },
+        { id: "TT-CHORE", name: "Chore" },
+        { id: "TT-OFFCLEAN", name: "Office Cleaning" },
+        { id: "TT-TOILCLEAN", name: "Toilet Cleaning" },
+      ];
+
+      const USERS = [
+        { id: "U-1", name: "Aye Chan" },
+        { id: "U-2", name: "Moe Thura" },
+        { id: "U-3", name: "Thein" },
+        { id: "U-4", name: "Hnin Ei" },
+      ];
+
+      // ---- Persistence ----
+      const LS_KEY = "tm_tasks_v1";
+      const loadTasks = () => {
+        try {
+          return JSON.parse(localStorage.getItem(LS_KEY)) || [];
+        } catch {
+          return [];
+        }
+      };
+      const saveTasks = (tasks) =>
+        localStorage.setItem(LS_KEY, JSON.stringify(tasks));
+
+      // ---- State ----
+      let tasks = loadTasks();
+      let editingId = null;
+
+      // ---- DOM helpers ----
+      const $ = (sel, root = document) => root.querySelector(sel);
+      const $$ = (sel, root = document) =>
+        Array.from(root.querySelectorAll(sel));
+
+      // ---- Populate selects ----
+      function populateSelect(
+        select,
+        items,
+        label = "name",
+        value = "id",
+        includeBlank = false,
+        blankText = "All"
+      ) {
+        // clear but keep existing leading default if it exists (option[value=""])
+        select.innerHTML = ""; // reset fully to avoid duplicates
+        if (includeBlank) {
+          const opt = document.createElement("option");
+          opt.value = "";
+          opt.textContent = blankText;
+          select.appendChild(opt);
+        }
+        items.forEach((i) => {
+          const opt = document.createElement("option");
+          opt.value = i[value];
+          opt.textContent = i[label];
+          select.appendChild(opt);
+        });
+      }
+
+      // ---- Utilities ----
+      function initials(name) {
+        if (!name) return "?";
+        return name
+          .split(" ")
+          .map((w) => w[0] || "")
+          .slice(0, 2)
+          .join("")
+          .toUpperCase();
+      }
+      function escapeHtml(s) {
+        const str = typeof s === "string" ? s : String(s || "");
+        return str.replace(
+          /[&<>"']/g,
+          (c) =>
+            ({
+              "&": "&amp;",
+              "<": "&lt;",
+              ">": "&gt;",
+              '"': "&quot;",
+              "'": "&#39;",
+            }[c])
+        );
+      }
+      function cryptoRandomId() {
+        if (window.crypto?.randomUUID) return crypto.randomUUID();
+        return "id-" + Math.random().toString(36).slice(2, 10);
+      }
+
+      // ---- Rendering ----
+      function render() {
+        // Clear columns
+        $$(".dropzone").forEach((z) => (z.innerHTML = ""));
+
+        // Filters
+        const fg = $("#filterGroup").value;
+        const ft = $("#filterType").value;
+        const fu = $("#filterUser").value;
+
+        let filtered = tasks.filter(
+          (t) =>
+            (!fg || t.groupTypeId === fg) &&
+            (!ft || t.taskTypeId === ft) &&
+            (!fu || t.userId === fu)
+        );
+
+        // Render cards
+        const counts = { todo: 0, in_progress: 0, in_review: 0, done: 0 };
+        filtered.forEach((t) => {
+          if (!t || !t.status) return;
+          counts[t.status] = (counts[t.status] || 0) + 1;
+          const card = createCard(t);
+          $(`.dropzone[data-zone="${t.status}"]`).appendChild(card);
+        });
+
+        // Empty states and counts
+        Object.keys(counts).forEach((k) => {
+          $(`[data-count="${k}"]`).textContent = counts[k] || 0;
+          const zone = $(`.dropzone[data-zone="${k}"]`);
+          if (!zone.children.length) {
+            const empty = document.createElement("div");
+            empty.className = "empty";
+            empty.textContent = "No tasks";
+            zone.appendChild(empty);
+          }
+        });
+      }
+
+      function createCard(t) {
+        const group = GROUP_TYPES.find((g) => g.id === t.groupTypeId);
+        const type = TASK_TYPES.find((tp) => tp.id === t.taskTypeId);
+        const user = USERS.find((u) => u.id === t.userId);
+
+        const el = document.createElement("div");
+        el.className = "card";
+        el.draggable = true;
+        el.dataset.id = t.id;
+
+        el.innerHTML = `
+        <div class="title">${escapeHtml(t.title)}</div>
+        <div class="meta">
+          <span class="chip primary">${
+            group ? escapeHtml(group.name) : "No Group"
+          }</span>
+          <span class="chip accent">${
+            type ? escapeHtml(type.name) : "No Type"
+          }</span>
+          ${t.tag ? `<span class="chip warn">${escapeHtml(t.tag)}</span>` : ""}
+        </div>
+        ${
+          t.description
+            ? `<div class="muted">${escapeHtml(t.description)}</div>`
+            : ""
+        }
+        <div class="footer">
+          <div class="assignee">
+            <div class="avatar">${user ? initials(user.name) : "?"}</div>
+            <div class="muted">${
+              user ? escapeHtml(user.name) : "Unassigned"
+            }</div>
+          </div>
+          <span class="link" data-edit="1">Edit</span>
+        </div>
+      `;
+
+        // Edit handler
+        el.querySelector("[data-edit]")?.addEventListener("click", () => {
+          openModal(t.id);
+        });
+
+        // Drag handlers attached per card (so we don't duplicate on every render)
+        el.addEventListener("dragstart", (e) => {
+          el.classList.add("dragging");
+          try {
+            e.dataTransfer.setData("text/plain", el.dataset.id);
+            e.dataTransfer.effectAllowed = "move";
+          } catch (err) {
+            // some browsers/security contexts may block setData during synthetic drags
+          }
+        });
+        el.addEventListener("dragend", () => el.classList.remove("dragging"));
+
+        return el;
+      }
+
+      // ---- Dropzones (init once) ----
+      function setupDropzones() {
+        $$(".dropzone").forEach((zone) => {
+          zone.addEventListener("dragover", (e) => {
+            e.preventDefault();
+            zone.classList.add("over");
+            e.dataTransfer.dropEffect = "move";
+          });
+          zone.addEventListener("dragleave", () =>
+            zone.classList.remove("over")
+          );
+          zone.addEventListener("drop", (e) => {
+            e.preventDefault();
+            const id = e.dataTransfer.getData("text/plain");
+            const status = zone.dataset.zone;
+            moveTask(id, status);
+            zone.classList.remove("over");
+          });
+        });
+      }
+
+      function moveTask(id, status) {
+        const idx = tasks.findIndex((t) => t.id === id);
+        if (idx > -1) {
+          tasks[idx].status = status;
+          saveTasks(tasks);
+          render();
+        }
+      }
+
+      // ---- Modal logic ----
+      function openModal(id = null) {
+        editingId = id;
+        $("#modal").style.display = "flex";
+
+        // Populate selects each time to ensure up-to-date lists
+        const groupSel = $("#taskGroup");
+        const typeSel = $("#taskType");
+        const userSel = $("#taskUser");
+
+        populateSelect(
+          groupSel,
+          GROUP_TYPES,
+          "name",
+          "id",
+          true,
+          "Select group type"
+        );
+        populateSelect(
+          typeSel,
+          TASK_TYPES,
+          "name",
+          "id",
+          true,
+          "Select task type"
+        );
+        populateSelect(userSel, USERS, "name", "id", true, "Assign user");
+
+        if (id) {
+          const t = tasks.find((x) => x.id === id);
+          if (!t) {
+            // safety: if task not found (deleted elsewhere), close modal
+            editingId = null;
+            closeModal();
+            return;
+          }
+          $("#taskTitle").value = t.title || "";
+          $("#taskStatus").value = t.status || "todo";
+          $("#taskGroup").value = t.groupTypeId || "";
+          $("#taskType").value = t.taskTypeId || "";
+          $("#taskUser").value = t.userId || "";
+          $("#taskTag").value = t.tag || "";
+          $("#taskDesc").value = t.description || "";
+          $("#deleteTask").style.display = "inline-block";
+        } else {
+          $("#taskTitle").value = "";
+          $("#taskStatus").value = "todo";
+          $("#taskGroup").value = "";
+          $("#taskType").value = "";
+          $("#taskUser").value = "";
+          $("#taskTag").value = "";
+          $("#taskDesc").value = "";
+          $("#deleteTask").style.display = "none";
+        }
+      }
+      function closeModal() {
+        $("#modal").style.display = "none";
+      }
+
+      // ---- Save/Delete ----
+      function upsertTask() {
+        const title = $("#taskTitle").value.trim();
+        const status = $("#taskStatus").value;
+        const groupTypeId = $("#taskGroup").value;
+        const taskTypeId = $("#taskType").value;
+        const userId = $("#taskUser").value;
+        const tag = $("#taskTag").value.trim();
+        const description = $("#taskDesc").value.trim();
+
+        if (!title) {
+          alert("Title is required");
+          return;
+        }
+        if (!groupTypeId) {
+          alert("Select a Group Type");
+          return;
+        }
+        if (!taskTypeId) {
+          alert("Select a Task Type");
+          return;
+        }
+        if (!userId) {
+          alert("Select a User");
+          return;
+        }
+
+        const payload = {
+          title,
+          status,
+          groupTypeId,
+          taskTypeId,
+          userId,
+          tag,
+          description,
+        };
+
+        if (editingId) {
+          const idx = tasks.findIndex((t) => t.id === editingId);
+          if (idx > -1) {
+            tasks[idx] = { ...tasks[idx], ...payload };
+          }
+        } else {
+          const id = cryptoRandomId();
+          tasks.push({ id, createdAt: Date.now(), ...payload });
+        }
+        saveTasks(tasks);
+        closeModal();
+        render();
+      }
+
+      function removeTask() {
+        if (!editingId) return;
+        tasks = tasks.filter((t) => t.id !== editingId);
+        saveTasks(tasks);
+        closeModal();
+        render();
+      }
+
+      // ---- Filters ----
+      function setupFilters() {
+        // include blank option for "All"
+        populateSelect(
+          $("#filterGroup"),
+          GROUP_TYPES,
+          "name",
+          "id",
+          true,
+          "All Groups"
+        );
+        populateSelect(
+          $("#filterType"),
+          TASK_TYPES,
+          "name",
+          "id",
+          true,
+          "All Types"
+        );
+        populateSelect(
+          $("#filterUser"),
+          USERS,
+          "name",
+          "id",
+          true,
+          "All Users"
+        );
+
+        ["filterGroup", "filterType", "filterUser"].forEach((id) => {
+          $("#" + id).addEventListener("change", render);
+        });
+
+        $("#clearFilters").addEventListener("click", () => {
+          $("#filterGroup").value = "";
+          $("#filterType").value = "";
+          $("#filterUser").value = "";
+          render();
+        });
+      }
+
+      // ---- Seed sample tasks if none ----
+      function seedIfEmpty() {
+        if (tasks.length) return;
+        tasks = [
+          {
+            id: cryptoRandomId(),
+            title: "Sample user authentication",
+            status: "in_progress",
+            groupTypeId: "GRP-ENG",
+            taskTypeId: "TT-FEAT",
+            userId: "U-3",
+            tag: "MB-10",
+            description: "Login route + JWT + refresh flow",
+            createdAt: Date.now(),
+          },
+          {
+            id: cryptoRandomId(),
+            title: "Fix logout redirect bug",
+            status: "todo",
+            groupTypeId: "GRP-ENG",
+            taskTypeId: "TT-BUG",
+            userId: "U-1",
+            tag: "MB-11",
+            description: "SPA route guard after token revoke",
+            createdAt: Date.now(),
+          },
+          {
+            id: cryptoRandomId(),
+            title: "Transaction management docs",
+            status: "in_review",
+            groupTypeId: "GRP-PM",
+            taskTypeId: "TT-DOC",
+            userId: "U-2",
+            tag: "MB-12",
+            description: "Write ADR on saga vs. 2PC",
+            createdAt: Date.now(),
+          },
+          {
+            id: cryptoRandomId(),
+            title: "Design review: task card",
+            status: "done",
+            groupTypeId: "GRP-DES",
+            taskTypeId: "TT-CHORE",
+            userId: "U-4",
+            tag: "MB-13",
+            description: "Spacing, chips, hover states",
+            createdAt: Date.now(),
+          },
+        ];
+        saveTasks(tasks);
+      }
+
+      // ---- Init ----
+      (function init() {
+        setupFilters();
+        seedIfEmpty();
+        setupDropzones(); // set up drop listeners once
+        render();
+
+        // New task modal
+        $("#newTaskBtn").addEventListener("click", () => openModal(null));
+        $("#closeModal").addEventListener("click", closeModal);
+        $("#modal").addEventListener("click", (e) => {
+          if (e.target.id === "modal") closeModal();
+        });
+
+        $("#saveTask").addEventListener("click", upsertTask);
+        $("#deleteTask").addEventListener("click", removeTask);
+      })();
+    </script>
+  </body>
+</html>
